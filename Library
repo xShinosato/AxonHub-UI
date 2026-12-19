@@ -1823,6 +1823,10 @@ function Library:CreateWindow(opts)
 				corner(R.Control).Parent = btn
 				paint(gradient({ Rotation = 0, Parent = btn }), "Color", "seq")
 				stroke(0.7).Parent = btn
+				-- a UIGradient also tints its own button's text (violet on violet): the button keeps its
+				-- text for its width only, and a child label, which the gradient leaves alone, shows it
+				btn.TextTransparency = 1
+				new("TextLabel", { Text = btn.Text, FontFace = body(W_SEMI), TextSize = 14, TextColor3 = WHITE, Size = UDim2.fromScale(1, 1), ZIndex = 63, Parent = btn })
 			else
 				local st = controlGlass(btn, R.Control, false)
 				btn.MouseEnter:Connect(function() glassHover(btn, st, true) end)
