@@ -1,5 +1,6 @@
 --!nocheck
 -- Axon UI | github.com/xShinosato/AxonHub-UI
+-- Load with game:HttpGet on every run. NEVER save this source in the executor (no writefile cache, no readfile fallback).
 
 local ICON_SHEETS = {[1]="124334518624683",[2]="113826256227095",[3]="129900432084566",[4]="118976126805967",[40]="139123669104105",[41]="83798598825627",[42]="93555120675964"}
 local ICON_DATA = "house,448_960,3;user,640_192,42;users,768_192,42;sword,0_768,41;swords,64_768,41;crosshair,0_832,2;target,384_832,41;eye,384_64,3;eye-off,320_64,3;settings,384_128,41;settings-2,320_128,41;cog,448_640,2;sliders-horizontal,128_320,41;zap,320_448,42;flame,512_384,3;shield,384_192,41;shield-check,896_128,41;map,384_448,4;map-pin,256_448,4;compass,896_640,2;navigation,320_832,4;globe,896_704,3;wrench,64_448,42;hammer,896_768,3;package,64_960,4;box,256_832,1;gem,448_640,3;coins,512_640,2;wallet,256_320,42;shopping-cart,768_192,41;gift,576_640,3;star,640_640,41;heart,704_896,3;skull,896_256,41;ghost,512_640,3;bug,256_896,1;code,192_640,2;terminal,640_832,41;cpu,640_768,2;monitor,320_704,4;smartphone,384_320,41;gamepad-2,192_640,3;joystick,64_64,4;trophy,128_64,42;medal,640_448,4;crown,64_832,2;bolt,0_704,1;rocket,640_896,40;plane,320_640,40;car,832_0,2;bike,128_640,1;footprints,384_576,3;move,832_768,4;mouse-pointer-click,832_704,4;hand,256_832,3;pointer,960_640,40;layers,576_128,4;layout-grid,704_128,4;grid-2x2,384_768,3;list,896_256,4;folder,256_576,3;file,576_320,3;save,128_0,41;download,448_960,2;upload,576_128,42;refresh-cw,832_832,40;rotate-ccw,960_896,40;search,640_64,41;bell,768_576,1;info,640_0,4;circle-alert,384_256,2;triangle-alert,960_0,42;check,0_192,2;x,128_448,42;plus,640_640,40;minus,512_640,4;chevron-down,192_192,2;chevron-up,512_192,2;chevron-right,448_192,2;chevron-left,384_192,2;keyboard,512_64,4;palette,384_960,4;paintbrush,320_960,4;brush,64_896,1;pipette,64_640,40;sparkles,0_384,41;sun,576_704,41;moon,448_704,4;cloud,896_576,2;droplet,832_960,2;wind,704_384,42;leaf,0_192,4;trees,640_0,42;fish,128_384,3;pickaxe,384_576,40;axe,640_384,1;shovel,832_192,41;sprout,512_384,41;activity,256_0,1;chart-bar,832_64,2;gauge,320_640,3;timer,320_960,41;clock,832_512,2;calendar,128_0,2;lock,512_320,4;key,320_64,4;log-out,640_320,4;power,256_704,40;trash-2,320_0,42;copy,960_704,2;link,768_192,4;external-link,192_64,3;message-circle,704_512,4;send,896_64,41;at-sign,320_384,1;server,256_128,41;wifi,576_384,42;database,576_832,2;command,832_640,2;menu,960_448,4;ellipsis,704_0,3;maximize-2,512_448,4;minimize-2,384_640,4;app-window,192_192,1;scan-eye,448_0,41;radar,960_704,40;orbit,512_896,4;atom,384_384,1;flask-conical,768_384,3;wand-sparkles,384_320,42;shirt,576_192,41;backpack,832_384,1;music,64_832,4;volume-2,832_256,42;camera,256_0,2;image,128_0,4;video,448_256,42;mic,960_576,4;toggle-right,448_960,41;toggle-left,384_960,41;circle,960_384,2;circle-dot,576_320,2;list-checks,960_192,4;circle-x,896_384,2;circle-check,0_320,2;octagon-x,256_896,4;octagon-alert,64_896,4"
@@ -1834,7 +1835,6 @@ function Library:CreateWindow(opts)
 			animate(function(t)
 				for i, bone in ipairs(bones) do bone.BackgroundTransparency = 0.955 - 0.025 * (0.5 + 0.5 * math.sin(t * 4 - i * 0.6)) end
 			end, function() return skeleton.Visible and dock.Visible end)
-
 			for _, prop in ipairs({ "AbsolutePosition", "AbsoluteSize" }) do
 				root:GetPropertyChangedSignal(prop):Connect(function()
 					if not SB.open or SB.anim then return end
@@ -2025,7 +2025,7 @@ function Library:CreateWindow(opts)
 			dense = true
 			applyDensity()
 		end
-		local overflow = tabInner.AbsoluteSize.Y > tabScroll.AbsoluteSize.Y + 0.5
+		local overflow = tabInner.AbsoluteSize.Y > tabScroll.AbsoluteSize.Y + 8 * s
 		tabScroll.ScrollBarThickness = overflow and 2 or 0
 		if not overflow then tabScroll.CanvasPosition = Vector2.zero end
 	end
@@ -2087,7 +2087,6 @@ function Library:CreateWindow(opts)
 		task.defer(moveIndicator, tab, prev == nil)
 		task.defer(keepTabInView, tab)
 		if tab._cull then task.defer(function() tab._cull(true) tab._attachVisibleNow() end) end
-		if prev and prev._cull then task.delay(0.5, function() if current ~= prev then prev._cull(true) end end) end
 		-- page motion
 		tab.Page.Position = UDim2.fromOffset(0, 16)
 		tw(tab.Page, 0.5, { Position = UDim2.fromOffset(0, 0) })
@@ -2162,24 +2161,39 @@ function Library:CreateWindow(opts)
 			Parent = content,
 		})
 		paint(page, "ScrollBarImageColor3")
-		local cols = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = page }, {
-			hlist(SP.Group, Enum.VerticalAlignment.Top),
+		-- the page is a stack of bands: two columns, or one card as wide as both (Tab:Full)
+		local stack = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = page }, {
+			vlist(SP.Group),
 			pad(Window._bleed, 6, Window._bleed, Window._bleed),
 		})
-		local function column(order)
-			return new("Frame", { Size = UDim2.new(0.5, -SP.Group / 2, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order, Parent = cols }, { vlist(SP.Group) })
-		end
-		local leftCol = column(1)
-		local rightCol = column(2)
 		local single = false
+		local bands, cardBand = {}, setmetatable({}, { __mode = "k" })
+		local stackOrder = 0
+		local currentBand
+		local function newBand()
+			stackOrder += 1
+			local row = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = stackOrder, Parent = stack }, {
+				hlist(SP.Group, Enum.VerticalAlignment.Top),
+			})
+			local function column(order)
+				return new("Frame", { Size = UDim2.new(0.5, -SP.Group / 2, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = order, Parent = row }, { vlist(SP.Group) })
+			end
+			local band = { row = row, left = column(1), right = column(2) }
+			band.left.Size = single and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -SP.Group / 2, 0, 0)
+			band.right.Visible = not single
+			table.insert(bands, band)
+			return band
+		end
 		local function reflow(v)
 			single = v
-			leftCol.Size = v and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -SP.Group / 2, 0, 0)
-			rightCol.Visible = not v
+			for _, band in ipairs(bands) do
+				band.left.Size = v and UDim2.new(1, 0, 0, 0) or UDim2.new(0.5, -SP.Group / 2, 0, 0)
+				band.right.Visible = not v
+			end
 			for _, card in ipairs(Tab._cards) do
-				if card.Parent then
-					local home = card:GetAttribute("Side") == "Right" and rightCol or leftCol
-					card.Parent = v and leftCol or home
+				local band = cardBand[card]
+				if card.Parent and band then
+					card.Parent = (v or card:GetAttribute("Side") ~= "Right") and band.left or band.right
 				end
 			end
 		end
@@ -2191,7 +2205,7 @@ function Library:CreateWindow(opts)
 		Tab._fx = {}
 		Tab._cardInfo = {}
 		local CULL_MARGIN = 1
-		local ATTACH_PER_FRAME = 3
+		local ATTACH_PER_FRAME = 8
 		local function cardVisibleRange()
 			local s = math.max(0.01, scale.Scale)
 			local viewH = page.AbsoluteSize.Y / s
@@ -2209,11 +2223,11 @@ function Library:CreateWindow(opts)
 				if h <= 0 then return end
 				card.AutomaticSize = Enum.AutomaticSize.None
 				card.Size = UDim2.new(1, 0, 0, math.floor(h + 0.5))
-				items.Parent = nil
+				items.Visible = false
 				info.attached = false
 				info.S._culled = true
 			else
-				items.Parent = card
+				items.Visible = true
 				card.Size = UDim2.new(1, 0, 0, 0)
 				card.AutomaticSize = Enum.AutomaticSize.Y
 				info.attached = true
@@ -2223,11 +2237,7 @@ function Library:CreateWindow(opts)
 		Tab._setAttached = setAttached
 		local lastCullY
 		local function cull(force)
-			if current ~= Tab then
-				-- a hidden page keeps nothing attached
-				for _, info in ipairs(Tab._cardInfo) do setAttached(info, false) end
-				return
-			end
+			if current ~= Tab then return end
 			local y = page.CanvasPosition.Y
 			if not force and lastCullY and math.abs(y - lastCullY) < page.AbsoluteSize.Y * 0.25 then return end
 			lastCullY = y
@@ -2303,12 +2313,22 @@ function Library:CreateWindow(opts)
 		local function makeSection(title, sideName)
 			buildYield()
 			Tab._count += 1
-			local parentCol = (sideName == "Right" and not single) and rightCol or leftCol
+			local full = sideName == "Full"
+			local parentCol, order = stack, Tab._count
+			if full then
+				stackOrder += 1
+				order = stackOrder
+				currentBand = nil
+			else
+				currentBand = currentBand or newBand()
+				parentCol = (sideName == "Right" and not single) and currentBand.right or currentBand.left
+			end
 			local card = new("Frame", {
 				Name = tostring(title or "Section"), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-				LayoutOrder = Tab._count, Parent = parentCol,
+				LayoutOrder = order, Parent = parentCol,
 			}, { pad(SP.Card) })
-			card:SetAttribute("Side", sideName == "Right" and "Right" or "Left")
+			card:SetAttribute("Side", full and "Full" or (sideName == "Right" and "Right" or "Left"))
+			if not full then cardBand[card] = currentBand end
 			panelGlass(card)
 			local items = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = card }, { vlist(SP.Item) })
 			table.insert(Tab._cards, card)
@@ -2328,6 +2348,7 @@ function Library:CreateWindow(opts)
 				-- header: title on the row text line, a hairline, then the rows
 				local header = new("Frame", { Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = 0, Parent = items })
 				S._titleLabel = new("TextLabel", { Text = tostring(title), FontFace = head(W_SEMI), TextSize = 13, Position = UDim2.fromOffset(SP.Text, 0), Size = UDim2.new(1, -SP.Text * 2, 1, -1), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = header })
+				S._header = header
 				new("Frame", { Size = UDim2.new(1, 0, 0, SP.Item), BackgroundTransparency = 1, LayoutOrder = 0, Parent = items })
 			end
 			function S:SetTitle(s) if S._titleLabel then S._titleLabel.Text = tostring(s) end end
@@ -3347,6 +3368,300 @@ function Library:CreateWindow(opts)
 				return el
 			end
 
+			-- Grid: tiles in as many columns as the card's width holds (inventories, skins, pets, maps)
+			function S:CreateGrid(a, b)
+				local flag, o = norm(a, b)
+				local GAP = tonumber(o.Gap) or SP.Gap
+				local MINW = tonumber(o.TileWidth) or 150
+				local TILE_H = tonumber(o.TileHeight) or 150
+				local holder = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = nextOrder(), Parent = items }, { pad(2, 0, 2, 0), vlist(0) })
+				local cells = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1, Parent = holder })
+				local layout = new("UIGridLayout", { CellPadding = UDim2.fromOffset(GAP, GAP), CellSize = UDim2.fromOffset(MINW, TILE_H), SortOrder = Enum.SortOrder.LayoutOrder, Parent = cells })
+				local emptyLabel = new("TextLabel", { Text = tostring(o.EmptyText or "Nothing here yet."), TextSize = 13, TextColor3 = T.Muted, TextWrapped = true, Size = UDim2.new(1, 0, 0, 44), TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, Visible = false, Parent = holder })
+				local tiles, pool, keyed, glowing, count, lastW = {}, {}, {}, {}, 0, nil
+				local function fit()
+					local s = Window._scale or 1
+					local w = cells.AbsoluteSize.X / s
+					if w <= 0 or w == lastW then return end
+					lastW = w
+					local cols = tonumber(o.Columns) or math.max(1, math.floor((w + GAP) / (MINW + GAP)))
+					local cw = math.floor((w - GAP * (cols - 1)) / cols)
+					local h = tonumber(o.AspectRatio) and math.floor(cw / tonumber(o.AspectRatio) + 0.5) or TILE_H
+					layout.CellSize = UDim2.fromOffset(cw, h)
+				end
+				cells:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+				task.defer(fit)
+				local function refreshEmpty() emptyLabel.Visible = #tiles == 0 and o.EmptyText ~= false end
+
+				-- one animation for the whole grid: only the tiles on screen move, 30 times a second
+				local glowAcc = 0
+				local unGlowFx
+				local function glowStep(t, dt)
+					glowAcc += dt or 0
+					if glowAcc < 1 / 30 then return end
+					glowAcc = 0
+					local page = Tab.Page
+					local top = page.AbsolutePosition.Y
+					local bottom = top + page.AbsoluteSize.Y
+					local rot = (t * 110) % 360
+					for tl in pairs(glowing) do
+						local y = tl.Instance.AbsolutePosition.Y
+						if y <= bottom and y + tl.Instance.AbsoluteSize.Y >= top then tl._runGrad.Rotation = rot end
+					end
+				end
+				local function trackGlow(tl, on_)
+					glowing[tl] = on_ or nil
+					if next(glowing) and not unGlowFx then
+						unGlowFx = addFx(glowStep)
+					elseif not next(glowing) and unGlowFx then
+						unGlowFx()
+						unGlowFx = nil
+					end
+				end
+
+				-- pictures load in the background, so scrolling never waits for them
+				local preloadQueue, preloaded, preloading = {}, {}, false
+				local function preload(img)
+					if type(img) ~= "string" or preloaded[img] or not img:find("rbxassetid://", 1, true) then return end
+					preloaded[img] = true
+					table.insert(preloadQueue, img)
+					if preloading then return end
+					preloading = true
+					task.spawn(function()
+						local CP = game:GetService("ContentProvider")
+						while #preloadQueue > 0 do
+							local batch = {}
+							for _ = 1, math.min(12, #preloadQueue) do table.insert(batch, table.remove(preloadQueue)) end
+							pcall(function() CP:PreloadAsync(batch) end)
+						end
+						preloading = false
+					end)
+				end
+
+				local el = element("Grid", flag, holder, o, nil, nil)
+				el.Tiles = tiles
+
+				local function makeTile()
+					local tile = new("TextButton", { Text = "", AutoButtonColor = false, ClipsDescendants = true, Visible = false, Parent = cells })
+					local ts = controlGlass(tile, R.Control)
+					local pic = new("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.new(1, -24, 1, -58), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, ZIndex = 2, Parent = tile })
+					local t1 = new("TextLabel", { Text = "", FontFace = body(W_SEMI), TextSize = 14, RichText = true, Position = UDim2.new(0, 12, 1, -42), Size = UDim2.new(1, -22, 0, 17), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = tile })
+					local t2 = new("TextLabel", { Text = "", TextSize = 12, RichText = true, TextColor3 = T.Sub, Position = UDim2.new(0, 12, 1, -23), Size = UDim2.new(1, -22, 0, 15), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = tile })
+					local badge = new("TextLabel", { Text = "", FontFace = body(W_SEMI), TextSize = 11, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0.1, Visible = false, ZIndex = 4, Parent = tile }, { corner(R.Small), pad(0, 6, 0, 6) })
+					paint(badge, "BackgroundColor3")
+					local tScale = new("UIScale", { Parent = tile })
+					local glowRing = new("Frame", { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundTransparency = 1, Visible = false, ZIndex = 5, Parent = tile }, { corner(R.Control - 1) })
+					local glowBase = new("UIStroke", { Color = WHITE, Transparency = 0.6, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = glowRing })
+					local glowRun = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5, Parent = glowRing }, { corner(R.Control - 1) })
+					local runStroke = new("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = glowRun })
+					local runGrad = gradient({ Transparency = NumberSequence.new({ kp(0, 1), kp(0.38, 1), kp(0.47, 0.35), kp(0.5, 0), kp(0.53, 0.35), kp(0.62, 1), kp(1, 1) }), Parent = runStroke })
+					local tl = { Instance = tile, Selected = false, _runGrad = runGrad, _p = {} }
+					local cur = {}
+					function tl:SetImage(v)
+						v = v or ""
+						if cur.image == v then return self end
+						cur.image = v
+						setIcon(pic, v)
+						if not pic:GetAttribute("AxonKeepColor") then pic.ImageColor3 = T.Muted end
+						preload(pic.Image)
+						return self
+					end
+					function tl:SetTitle(v)
+						v = tostring(v or "")
+						if t1.Text ~= v then t1.Text = v end
+						return self
+					end
+					function tl:SetCaption(v)
+						v = tostring(v or "")
+						if t2.Text ~= v then t2.Text = v t2.Visible = v ~= "" end
+						return self
+					end
+					tl.SetDescription = tl.SetCaption
+					function tl:SetBadge(v)
+						v = tostring(v or "")
+						if badge.Text ~= v then badge.Text = v badge.Visible = v ~= "" end
+						return self
+					end
+					function tl:SetGlow(c)
+						local on_ = typeof(c) == "Color3"
+						if on_ and cur.glow ~= c then glowBase.Color, runStroke.Color = c, c:Lerp(WHITE, 0.35) end
+						cur.glow = on_ and c or nil
+						if glowRing.Visible ~= on_ then glowRing.Visible = on_ end
+						trackGlow(self, on_ and self.Instance.Visible)
+						return self
+					end
+					function tl:SetSelected(v, instant)
+						v = v and true or false
+						if self.Selected == v and not instant then return self end
+						self.Selected = v
+						local goal = { Color = v and T.Accent or WHITE, Transparency = v and 0.15 or GL.Control[2] }
+						if instant then ts.Color, ts.Transparency = goal.Color, goal.Transparency else tw(ts, 0.2, goal) end
+						return self
+					end
+					function tl:Destroy()
+						trackGlow(self, false)
+						tile:Destroy()
+						table.remove(tiles, table.find(tiles, tl) or 0)
+						refreshEmpty()
+					end
+					tile.MouseEnter:Connect(function()
+						tw(tile, 0.2, { BackgroundTransparency = 1 - GL.ControlHover })
+						if not tl.Selected then tw(ts, 0.2, { Transparency = 0.8 }) end
+					end)
+					tile.MouseLeave:Connect(function()
+						tw(tile, 0.25, { BackgroundTransparency = 1 - GL.Control[1] })
+						if not tl.Selected then tw(ts, 0.25, { Transparency = GL.Control[2] }) end
+					end)
+					tile.InputBegan:Connect(function(i) if isPress(i) then tw(tScale, 0.1, { Scale = 0.97 }) end end)
+					tile.InputEnded:Connect(function(i) if isPress(i) then tw(tScale, 0.35, { Scale = 1 }, Back) end end)
+					tile.Activated:Connect(function()
+						if el.Disabled then return end
+						spawnSafe(tl._p.Callback, tl)
+						spawnSafe(o.Callback, tl)
+					end)
+					function tl:_reset()
+						tile.BackgroundTransparency = 1 - GL.Control[1]
+						tScale.Scale = 1
+						self:SetSelected(false, true)
+					end
+					return tl
+				end
+
+				-- a tile given a Key gets back the tile it had before, so its picture never changes
+				local function take(key)
+					local tl = key ~= nil and keyed[key]
+					if not tl then tl = next(pool) end
+					if not tl then return makeTile() end
+					pool[tl] = nil
+					if tl._key ~= nil and keyed[tl._key] == tl then keyed[tl._key] = nil end
+					return tl
+				end
+				local function release(tl)
+					trackGlow(tl, false)
+					tl.Instance.Visible = false
+					tl:_reset()
+					tl._p, tl.Data = {}, nil
+					pool[tl] = true
+					if tl._key ~= nil then keyed[tl._key] = tl end
+				end
+				local function apply(tl, p, order)
+					tl._p, tl.Data, tl._key = p, p.Data, p.Key
+					tl.Instance.LayoutOrder = tonumber(p.Order) or order
+					tl.Instance.Visible = true
+					tl:SetImage(p.Image) tl:SetTitle(p.Title) tl:SetCaption(p.Caption or p.Description) tl:SetBadge(p.Badge) tl:SetGlow(p.Glow)
+					tl:SetSelected(p.Selected, true)
+				end
+				local buildGen = 0
+				function el:AddTile(p)
+					p = p or {}
+					count += 1
+					local tl = take(p.Key)
+					apply(tl, p, count)
+					table.insert(tiles, tl)
+					refreshEmpty()
+					return tl
+				end
+				function el:Clear()
+					buildGen += 1
+					for i = #tiles, 1, -1 do
+						release(tiles[i])
+						tiles[i] = nil
+					end
+					count = 0
+					refreshEmpty()
+					return self
+				end
+				-- replaces the tiles with list. Tiles whose Key is still in the list stay on screen and only
+				-- move; the rest is hidden. With budget (seconds per frame) the work is spread over frames,
+				-- and a newer SetTiles or Clear stops an older one
+				function el:SetTiles(list, budget)
+					buildGen += 1
+					local my = buildGen
+					list = list or {}
+					local want, live = {}, {}
+					for _, p in ipairs(list) do if p.Key ~= nil then want[p.Key] = true end end
+					for i = #tiles, 1, -1 do
+						local tl = tiles[i]
+						if tl._key ~= nil and want[tl._key] and not live[tl._key] then
+							live[tl._key] = tl
+						else
+							release(tl)
+							table.remove(tiles, i)
+						end
+					end
+					local out, start = {}, os.clock()
+					for i, p in ipairs(list) do
+						if budget and os.clock() - start > budget then
+							task.wait()
+							if my ~= buildGen then return self end
+							start = os.clock()
+						end
+						local tl = p.Key ~= nil and live[p.Key]
+						if tl then
+							live[p.Key] = nil
+							apply(tl, p, i)
+						else
+							tl = take(p.Key)
+							apply(tl, p, i)
+							table.insert(tiles, tl)
+						end
+						out[i] = tl
+					end
+					for _, tl in pairs(live) do
+						release(tl)
+						table.remove(tiles, table.find(tiles, tl) or 0)
+					end
+					table.clear(tiles)
+					table.move(out, 1, #out, 1, tiles)
+					count = #tiles
+					refreshEmpty()
+					return self
+				end
+				function el:SetEmptyText(v) o.EmptyText = v emptyLabel.Text = tostring(v or "") refreshEmpty() return self end
+				for _, p in ipairs(o.Tiles or {}) do el:AddTile(p) end
+				refreshEmpty()
+				return el
+			end
+
+			-- Search: a field on the right of the card's title, for cards that list things (grids, items)
+			function S:CreateSearch(a, b)
+				local _, o = norm(a, b)
+				local header = S._header
+				if not header then return nil end
+				local W = tonumber(o.Width) or 210
+				local box = new("TextBox", {
+					Text = "", PlaceholderText = tostring(o.Placeholder or "Search"), ClearTextOnFocus = false,
+					FontFace = body(W_MED), TextSize = 13, TextColor3 = T.Text, PlaceholderColor3 = T.Muted,
+					AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -SP.Gap, 0.5, -1), Size = UDim2.fromOffset(W, 24),
+					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = header,
+				}, { pad(0, 8, 0, 26) })
+				local bs = controlGlass(box, R.Control)
+				icon(box, "search", 14, T.Muted, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -19, 0.5, 0) })
+				S._titleLabel.Size = UDim2.new(1, -(SP.Text + W + SP.Gap * 2), 1, -1)
+				local el = { Type = "Search", Instance = box, Value = "" }
+				local gen = 0
+				local function apply(text, now)
+					el.Value = text
+					gen += 1
+					local my = gen
+					task.delay(now and 0 or (tonumber(o.Delay) or 0.2), function()
+						if my == gen then spawnSafe(o.Callback, text) end
+					end)
+				end
+				box:GetPropertyChangedSignal("Text"):Connect(function() if box.Text ~= el.Value then apply(box.Text) end end)
+				box.Focused:Connect(function() tw(bs, 0.2, { Color = T.Accent, Transparency = 0.4 }) end)
+				box.FocusLost:Connect(function() tw(bs, 0.25, { Color = WHITE, Transparency = GL.Control[2] }) end)
+				function el:SetValue(v, silent)
+					v = tostring(v or "")
+					self.Value = v
+					box.Text = v
+					if not silent then apply(v, true) end
+					return self
+				end
+				function el:Clear(silent) return self:SetValue("", silent) end
+				return el
+			end
+
 			function S:CreateLabel(a, b)
 				local _, o = norm(a, b)
 				if type(a) == "string" then o = { Title = a } end
@@ -3372,7 +3687,7 @@ function Library:CreateWindow(opts)
 				return { Instance = r, Destroy = function() r:Destroy() end, SetVisible = function(_, v) r.Visible = v end }
 			end
 
-			for _, n in ipairs({ "Toggle", "Button", "Slider", "Dropdown", "Input", "Keybind", "Colorpicker", "Paragraph", "Label", "Divider", "Image", "Item" }) do
+			for _, n in ipairs({ "Toggle", "Button", "Slider", "Dropdown", "Input", "Keybind", "Colorpicker", "Paragraph", "Label", "Divider", "Image", "Item", "Grid" }) do
 				S["Add" .. n] = S["Create" .. n]
 				S[n] = S["Create" .. n]
 			end
@@ -3385,6 +3700,7 @@ function Library:CreateWindow(opts)
 		local alt = 0
 		function Tab:Left(title) return makeSection(title, "Left") end
 		function Tab:Right(title) return makeSection(title, "Right") end
+		function Tab:Full(title) return makeSection(title, "Full") end
 		function Tab:Section(title)
 			if type(title) == "table" then
 				local side = title.Side
